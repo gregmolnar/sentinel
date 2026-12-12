@@ -1,0 +1,25 @@
+<% content_for :title, "Events" %>
+<div class="page-head">
+  <div><h1>Events</h1><div class="muted">Raw events captured from your application</div></div>
+</div>
+
+<%= form_with url: events_path, method: :get, class: "filters" do %>
+  <div class="field"><label for="name">Event</label><%= text_field_tag :name, @filters[:name], placeholder: "auth.* or http.request" %></div>
+  <div class="field"><label for="ip">IP</label><%= text_field_tag :ip, @filters[:ip] %></div>
+  <div class="field"><label for="actor">Actor</label><%= text_field_tag :actor, @filters[:actor], placeholder: "email or id" %></div>
+  <div class="field"><label for="path">Path contains</label><%= text_field_tag :path, @filters[:path] %></div>
+  <div class="field"><label for="outcome">Outcome</label><%= select_tag :outcome, options_for_select(%w[success failure], @filters[:outcome]), include_blank: "Any" %></div>
+  <div class="field"><label for="range">Time</label><%= select_tag :range, options_for_select([ [ "Last hour", "1h" ], [ "Last 24h", "24h" ], [ "Last 7 days", "7d" ], [ "Last 30 days", "30d" ] ], @filters[:range]), include_blank: "Any time" %></div>
+  <button type="submit">Search</button>
+  <%= link_to "Reset", events_path, class: "btn" %>
+<% end %>
+
+<div class="panel flush">
+  <%= render "table", events: @events, link: true %>
+  <% if @next_before_id %>
+    <div class="pagination">
+      <span></span>
+      <%= link_to "Older →", request.query_parameters.merge(before_id: @next_before_id) %>
+    </div>
+  <% end %>
+</div>

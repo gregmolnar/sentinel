@@ -1,0 +1,123 @@
+<% content_for :title, @rule.name %>
+<div class="page-head">
+  <div>
+    <div class="button-row">
+      <%= severity_badge(@rule.severity) %>
+      <span class="badge <%= @rule.enabled ? "on" : "off" %>"><%= @rule.enabled ? "enabled" : "disabled" %></span>
+      <% if @rule.dry_run %><span class="badge dry">dry-run</span><% end %>
+    </div>
+    <h1 style="margin-top: 8px"><%= @rule.name %></h1>
+    <% if @rule.description.present? %><div class="muted"><%= @rule.description %></div><% end %>
+  </div>
+  <div class="actions">
+    <%= button_to (@rule.enabled ? "Disable" : "Enable"), toggle_rule_path(@rule), method: :patch, form_class: "inline" %>
+    <%= link_to "Clone", clone_rule_path(@rule), class: "btn" %>
+    <%= link_to "Export Sigma", export_rule_path(@rule), class: "btn" %>
+    <%= link_to "Edit", edit_rule_path(@rule), class: "btn primary" %>
+    <%= button_to "Delete", rule_path(@rule), method: :delete, class: "danger", form_class: "inline", form: { data: { confirm: "Delete this rule? Its alerts are kept." } } %>
+  </div>
+</div>
+
+<div class="grid cols-3">
+  <div>
+    <div class="panel">
+      <h2>Definition</h2>
+      <dl class="details">
+        <dt>Event</dt><dd><code><%= @rule.event_name.presence || "any event" %></code></dd>
+        <dt>Conditions</dt><dd><%= condition_tree_text(@rule.conditions) %></dd>
+        <dt>Trigger</dt><dd><%= @rule.summary %></dd>
+        <dt>Notifications</dt>
+        <dd>
+          <% if @rule.dry_run %>off (dry-run)<% elsif @rule.notify %>on, re-notify every <%= @rule.suppress_seconds.zero? ? "— (once per alert)" : @rule.suppress %><% else %>off<% end %>
+        </dd>
+        <dt>Version</dt><dd><%= @rule.version %></dd>
+      </dl>
+    </div>
+
+    <div class="panel" id="test">
+      <h2>Test this rule</h2>
+      <div class="grid cols-2">
+        <div>
+          <h3>Against recent events</h3>
+          <p class="small muted">Replays the latest stored events and shows what would have triggered.</p>
+          <%= button_to "Run against recent events", test_rule_path(@rule, anchor: "test"), params: { mode: "recent" } %>
+        </div>
+        <div>
+          <h3>Against a sample event</h3>
+          <%= form_with url: test_rule_path(@rule, anchor: "test"), method: :post do %>
+            <%= hidden_field_tag :mode, "sample" %>
+            <div class="field"><%= text_area_tag :sample, @sample_json, rows: 10 %></div>
+            <button type="submit">Evaluate sample</button>
+          <% end %>
+        </div>
+      </div>
+
+      <% if @recent_unavailable %>
+        <p class="muted">The configured event store is not searchable, so recent events cannot be replayed.</p>
+      <% elsif @recent_result %>
+        <h3>Result</h3>
+        <p>
+          Scanned <strong><%= number_with_delimiter(@recent_result.scanned) %></strong> recent events,
+          <strong><%= number_with_delimiter(@recent_result.matched) %></strong> matched the conditions,
+          <strong><%= @recent_result.triggering_groups.size %></strong> group(s) would have triggered an alert.
+        </p>
+        <% if @recent_result.groups.any? %>
+          <table>
+            <thead><tr><th>Group</th><th class="num">Matches</th><th class="num">Peak in <%= @rule.window %></th><th>Would alert</th></tr></thead>
+            <tbody>
+              <% @recent_result.groups.each do |g| %>
+                <tr>
+                  <td class="mono"><%= g[:value] %></td>
+                  <td class="num"><%= g[:count] %></td>
+                  <td class="num"><%= g[:peak] %> / <%= @rule.threshold %></td>
+                  <td><%= g[:would_trigger] ? tag.span("yes", class: "badge status-open") : tag.span("no", class: "badge") %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+          <h3>Sample matches</h3>
+          <%= render "sentinel/events/table", events: @recent_result.samples, link: true %>
+        <% end %>
+      <% end %>
+
+      <% if @sample_error %>
+        <div class="errors"><%= @sample_error %></div>
+      <% elsif @sample_result %>
+        <h3>Result: <%= @sample_result.matched ? tag.span("match", class: "badge outcome-success") : tag.span("no match", class: "badge outcome-failure") %></h3>
+        <div class="cond-leaf <%= @sample_result.name_matched ? "pass" : "fail" %>">
+          <%= @sample_result.name_matched ? "✓" : "✗" %> event name <code><%= @sample_result.event.name %></code>
+          <%= @sample_result.name_matched ? "matches" : "does not match" %> <code><%= @rule.event_name.presence || "any" %></code>
+        </div>
+        <%= explanation_tree(@sample_result.explanation) %>
+        <% if @sample_result.matched && @rule.threshold > 1 %>
+          <p class="small muted">A single event matches; an alert needs <%= @rule.threshold %> matches within <%= @rule.window %><%= " for the same #{@rule.group_by}" if @rule.group_by.present? %>.</p>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Alerts</h2>
+      <p>
+        <%= link_to "#{@rule.alerts.active.count} active", alerts_path(rule_id: @rule.id, dry_run: (@rule.dry_run ? "1" : nil)) %> ·
+        <%= link_to "#{@rule.alerts.count} total", alerts_path(rule_id: @rule.id, status: "all", dry_run: (@rule.dry_run ? "1" : nil)) %>
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>History</h2>
+      <ul class="timeline">
+        <% @versions.each do |v| %>
+          <li>
+            <div class="small muted">v<%= v.version %> · <%= v.author.presence || "unknown" %> · <%= time_ago(v.created_at) %></div>
+            <details>
+              <summary class="small"><%= v.changeset.keys.to_sentence %></summary>
+              <%= pretty_json(v.changeset) %>
+            </details>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+</div>

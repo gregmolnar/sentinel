@@ -1,0 +1,25 @@
+<% content_for :title, "Rule templates" %>
+<div class="page-head">
+  <div>
+    <h1>Rule templates</h1>
+    <div class="muted">Pick a starting point; you can adjust everything before saving.</div>
+  </div>
+  <div class="actions"><%= link_to "Blank rule", new_rule_path, class: "btn" %></div>
+</div>
+
+<div class="template-list">
+  <% @templates.each do |t| %>
+    <div class="panel">
+      <div class="button-row" style="justify-content: space-between">
+        <strong><%= t[:name] %></strong>
+        <%= severity_badge(t[:severity]) %>
+      </div>
+      <p class="muted"><%= t[:description] %></p>
+      <div class="small"><code><%= t[:event_name] %></code> · <%= t[:threshold] == 1 ? "every match" : "#{t[:threshold]}+ in #{Sentinel::Duration.format(t[:window_seconds])}" %><%= " per #{t[:group_by]}" if t[:group_by].present? %></div>
+      <div class="button-row">
+        <%= link_to "Use template", new_rule_path(template: t[:key]), class: "btn primary small" %>
+        <% if @existing.include?(t[:key]) %><span class="small muted">already in use</span><% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

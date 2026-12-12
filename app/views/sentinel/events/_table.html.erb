@@ -1,0 +1,43 @@
+<% if events.empty? %>
+  <div class="empty">No events.</div>
+<% else %>
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Event</th>
+        <th>IP</th>
+        <th>Actor</th>
+        <th>Request</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% events.each do |event| %>
+        <tr>
+          <td class="small"><%= time_ago(event.occurred_at) %></td>
+          <td><code><%= event.name %></code> <%= outcome_badge(event.outcome) %></td>
+          <td class="mono">
+            <% if event.ip %>
+              <%= link_to(event.ip, ip_path(event.ip)) %> <%= blocked_host_badge(event.ip) %>
+            <% else %>
+              —
+            <% end %>
+          </td>
+          <td><%= actor_display(event) %></td>
+          <td class="small mono">
+            <% if event.path %><%= event.http_method %> <%= truncate(event.path, length: 60) %><% end %>
+            <% if event.status %> → <%= event.status %><% end %>
+          </td>
+          <td>
+            <% if link && event.id %>
+              <%= link_to "View", event_path(event.id), class: "small" %>
+            <% else %>
+              <details><summary class="small">JSON</summary><%= pretty_json(event.to_h) %></details>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

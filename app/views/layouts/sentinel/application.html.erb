@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title><%= content_for?(:title) ? "#{yield(:title)} · Sentinel" : "Sentinel" %></title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <%= sentinel_inline_css %>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><%= link_to "Sentinel", root_path %></div>
+      <nav>
+        <%= nav_link "Dashboard", root_path, controller_name == "dashboard" %>
+        <%= link_to alerts_path, class: ("active" if controller_name == "alerts") do %>
+          Alerts
+          <% open = Sentinel::Alert.live.active.count %>
+          <% if open.positive? %><span class="count"><%= open %></span><% end %>
+        <% end %>
+        <%= nav_link "Rules", rules_path, controller_name == "rules" %>
+        <%= nav_link "Events", events_path, controller_name == "events" %>
+        <%= nav_link "IPs", ips_path, controller_name == "ips" %>
+      </nav>
+      <% if sentinel_user.present? %>
+        <div class="who"><%= sentinel_user %></div>
+      <% end %>
+    </div>
+  </header>
+
+  <main>
+    <% if notice.present? %><div class="flash notice"><%= notice %></div><% end %>
+    <% if flash[:alert].present? %><div class="flash error"><%= flash[:alert] %></div><% end %>
+    <%= yield %>
+  </main>
+
+  <%= sentinel_inline_js %>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<%= form_with model: rule, url: (rule.persisted? ? rule_path(rule) : rules_path) do |f| %>
+  <% if rule.errors.any? %>
+    <div class="errors">
+      <strong>The rule could not be saved:</strong>
+      <ul><% rule.errors.full_messages.each do |m| %><li><%= m %></li><% end %></ul>
+    </div>
+  <% end %>
+  <%= f.hidden_field :template_key %>
+
+  <datalist id="sentinel-fields">
+    <% @known_fields.each do |field| %><option value="<%= field %>"></option><% end %>
+  </datalist>
+  <datalist id="sentinel-event-names">
+    <% @known_event_names.each do |name| %><option value="<%= name %>"></option><% end %>
+  </datalist>
+
+  <div class="grid cols-3">
+    <div>
+      <div class="panel">
+        <h2>Rule</h2>
+        <div class="field">
+          <%= f.label :name %>
+          <%= f.text_field :name, placeholder: "e.g. Brute force login from one IP" %>
+        </div>
+        <div class="field">
+          <%= f.label :description %>
+          <%= f.text_area :description, rows: 2, placeholder: "What this detects and how to respond" %>
+        </div>
+        <div class="field">
+          <%= f.label :event_name, "Event" %>
+          <%= f.text_field :event_name, list: "sentinel-event-names", placeholder: "auth.login, http.request, auth.*  (blank = any event)" %>
+          <div class="hint">Event name to evaluate. Supports <code>*</code> wildcards and comma separated lists.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Conditions</h2>
+        <div data-condition-builder class="builder"
+             data-target="rule_conditions_json"
+             data-field-list="sentinel-fields"
+             data-operators="<%= Sentinel::Conditions::OPERATORS.to_json %>"
+             data-unary="<%= Sentinel::Conditions::UNARY_OPERATORS.to_json %>"></div>
+        <div class="json-editor">
+          <%= f.text_area :conditions_json, rows: 12 %>
+          <div class="hint">
+            A group is <code>{"match": "all|any|none", "conditions": [...]}</code>,
+            a condition is <code>{"field": "status", "operator": "gte", "value": "500"}</code>.
+          </div>
+        </div>
+        <%= rule_field_errors(rule, :conditions) %>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h2>Trigger</h2>
+        <div class="field-row">
+          <div class="field">
+            <%= f.label :threshold, "At least" %>
+            <%= f.number_field :threshold, min: 1 %>
+            <div class="hint">matching events</div>
+          </div>
+          <div class="field">
+            <%= f.label :window, "Within" %>
+            <%= f.text_field :window, placeholder: "5m" %>
+            <div class="hint">30s, 5m, 1h, 1d</div>
+            <%= rule_field_errors(rule, :window) %>
+          </div>
+        </div>
+        <div class="field">
+          <%= f.label :group_by, "Group by" %>
+          <%= f.text_field :group_by, list: "sentinel-fields", placeholder: "ip  (blank = count all together)" %>
+          <div class="hint">Count separately per value, e.g. <code>ip</code>, <code>actor_id</code>, <code>metadata.login</code>. Comma separate to combine.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Alerting</h2>
+        <div class="field">
+          <%= f.label :severity %>
+          <%= f.select :severity, Sentinel::Rule::SEVERITIES.reverse.map { |s| [ s.capitalize, s ] } %>
+        </div>
+        <div class="field">
+          <%= f.label :suppress, "Re-notify at most every" %>
+          <%= f.text_field :suppress, placeholder: "1h" %>
+          <div class="hint">Repeat triggers are added to the open alert. 0 = notify once per alert.</div>
+          <%= rule_field_errors(rule, :suppress) %>
+        </div>
+        <div class="checks">
+          <label><%= f.check_box :enabled %> Enabled</label>
+          <label><%= f.check_box :notify %> Send notifications</label>
+          <label><%= f.check_box :dry_run %> Dry-run</label>
+        </div>
+        <div class="hint">Dry-run alerts are recorded but hidden from the main list and never notified.</div>
+      </div>
+
+      <div class="button-row">
+        <%= f.submit (rule.persisted? ? "Save rule" : "Create rule"), class: "primary" %>
+        <%= link_to "Cancel", (rule.persisted? ? rule_path(rule) : rules_path), class: "btn" %>
+      </div>
+    </div>
+  </div>
+<% end %>

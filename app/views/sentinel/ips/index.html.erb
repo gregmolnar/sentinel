@@ -1,0 +1,52 @@
+<% content_for :title, "IP Lookup" %>
+<div class="page-head">
+  <div>
+    <h1>IP Lookup</h1>
+    <div class="muted">Inspect IP reputation, ownership, geolocation, and Sentinel activity</div>
+  </div>
+</div>
+
+<div class="panel">
+  <%= form_with url: ips_path, method: :get, class: "button-row" do %>
+    <%= search_field_tag :ip, params[:ip], placeholder: "Enter an IPv4 or IPv6 address (e.g. 44.201.231.123)", style: "flex: 1", autofocus: true %>
+    <button type="submit" class="primary">Look up IP</button>
+  <% end %>
+  <div class="hint">
+    <% provider = Sentinel.config.ip_intel_provider %>
+    Active provider:
+    <% if provider.nil? %>
+      <code>none</code> (disabled)
+    <% elsif provider.is_a?(Sentinel::IpIntel::Composite) %>
+      <%= provider.providers.map { |p| p.respond_to?(:name) ? p.name : p.class.name }.join(" + ") %>
+    <% else %>
+      <%= provider.respond_to?(:name) ? provider.name : provider.class.name %>
+    <% end %>
+  </div>
+</div>
+
+<% if @top_ips.present? %>
+  <div class="panel flush">
+    <h2>Top source IPs (last 24 hours)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>IP address</th>
+          <th class="num">Events</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @top_ips.each do |ip, count| %>
+          <tr>
+            <td class="mono"><%= link_to ip, ip_path(ip) %> <%= blocked_host_badge(ip) %></td>
+            <td class="num"><%= number_with_delimiter(count) %></td>
+            <td class="num">
+              <%= link_to "Inspect", ip_path(ip), class: "small" %> ·
+              <%= link_to "Events", events_path(ip: ip, range: "24h"), class: "small" %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

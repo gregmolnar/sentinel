@@ -1,0 +1,117 @@
+<% content_for :title, @alert.title %>
+<div class="page-head">
+  <div>
+    <div class="button-row">
+      <%= severity_badge(@alert.severity) %> <%= status_badge(@alert.status) %>
+      <% if @alert.dry_run %><span class="badge dry">dry-run</span><% end %>
+    </div>
+    <h1 style="margin-top: 8px"><%= @alert.title %></h1>
+    <div class="muted">Alert #<%= @alert.id %> · first seen <%= time_ago(@alert.first_seen_at) %> · last seen <%= time_ago(@alert.last_seen_at) %></div>
+  </div>
+  <div class="actions">
+    <% if @alert.status == "open" %>
+      <%= button_to "Acknowledge", alert_path(@alert), method: :patch, params: { status: "acknowledged" }, form_class: "inline" %>
+    <% end %>
+    <% if @alert.active? %>
+      <%= button_to "Resolve", alert_path(@alert), method: :patch, params: { status: "resolved" }, class: "primary", form_class: "inline" %>
+      <%= button_to "False positive", alert_path(@alert), method: :patch, params: { status: "false_positive" }, form_class: "inline" %>
+    <% else %>
+      <%= button_to "Reopen", alert_path(@alert), method: :patch, params: { status: "open" }, form_class: "inline" %>
+    <% end %>
+  </div>
+</div>
+
+<div class="grid cols-3">
+  <div>
+    <div class="panel">
+      <h2>Details</h2>
+      <dl class="details">
+        <dt>Rule</dt>
+        <dd>
+          <% if @alert.rule %>
+            <%= link_to @alert.rule.name, rule_path(@alert.rule) %>
+            <div class="small muted"><%= @alert.rule.summary %></div>
+          <% else %>
+            <%= @alert.rule_name %> <span class="muted">(deleted)</span>
+          <% end %>
+        </dd>
+        <% if @alert.group_value.present? && @alert.group_value != "*" %>
+          <dt>Grouped by</dt>
+          <dd><code><%= @alert.rule&.group_by %></code> = <code><%= @alert.group_value %></code></dd>
+        <% end %>
+        <dt>Matching events</dt><dd><%= number_with_delimiter(@alert.event_count) %></dd>
+        <dt>Notified</dt><dd><%= @alert.notified_at ? time_ago(@alert.notified_at) : "no" %></dd>
+        <% if @alert.resolved_at %>
+          <dt>Closed</dt><dd><%= time_ago(@alert.resolved_at) %><%= " by #{@alert.resolved_by}" if @alert.resolved_by.present? %></dd>
+        <% end %>
+      </dl>
+    </div>
+
+    <div class="panel flush">
+      <h2>Triggering events <span class="muted small">(latest <%= @alert.events.size %>)</span></h2>
+      <%= render "sentinel/events/table", events: @alert.events.reverse, link: false %>
+    </div>
+
+    <% if @related_events.any? %>
+      <div class="panel flush">
+        <h2>Related events in the event store</h2>
+        <%= render "sentinel/events/table", events: @related_events, link: true %>
+      </div>
+    <% end %>
+  </div>
+
+  <div>
+    <% latest = @alert.events.last %>
+    <% can_block_ip = @alert_ip.present? && (parry_available? || Sentinel.config.block_ip_handler) %>
+    <% can_lock_actor = latest&.actor_id.present? && Sentinel.config.lock_actor_handler %>
+    <% if can_block_ip || can_lock_actor %>
+      <div class="panel">
+        <h2>Respond</h2>
+        <div class="button-row">
+          <% if @alert_ip.present? && parry_available? %>
+            <% if parry_blocked?(@alert_ip) %>
+              <%= blocked_host_badge(@alert_ip, label: "Host blocked in Parry") %>
+            <% else %>
+              <%= button_to "Block host", block_ip_alert_path(@alert), params: { value: @alert_ip }, class: "danger", form: { data: { confirm: "Permanently block #{@alert_ip} via Parry?" } } %>
+            <% end %>
+          <% elsif @alert_ip.present? && Sentinel.config.block_ip_handler %>
+            <%= button_to "Block #{@alert_ip}", block_ip_alert_path(@alert), params: { value: @alert_ip }, class: "danger", form: { data: { confirm: "Block #{@alert_ip}?" } } %>
+          <% end %>
+          <% if can_lock_actor %>
+            <%= button_to "Lock #{latest.actor_label || latest.actor_id}", lock_actor_alert_path(@alert), params: { value: latest.actor_id }, class: "danger", form: { data: { confirm: "Lock this account?" } } %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <%= render "sentinel/ips/card", intel: @ip_intel, ip: @alert_ip, link_to_detail: true if @alert_ip.present? %>
+
+    <div class="panel">
+      <h2>Assignee</h2>
+      <%= form_with url: alert_path(@alert), method: :patch, class: "button-row" do %>
+        <%= text_field_tag :assignee, @alert.assignee, placeholder: "Unassigned", style: "flex: 1" %>
+        <button type="submit">Save</button>
+      <% end %>
+      <% if sentinel_user.present? && @alert.assignee != sentinel_user %>
+        <%= button_to "Assign to me", alert_path(@alert), method: :patch, params: { assignee: sentinel_user }, class: "small", form: { style: "margin-top: 8px" } %>
+      <% end %>
+    </div>
+
+    <div class="panel" id="notes">
+      <h2>Activity</h2>
+      <ul class="timeline">
+        <li class="status">Alert opened <%= time_ago(@alert.created_at) %></li>
+        <% @alert.notes.each do |note| %>
+          <li class="<%= note.kind %>">
+            <div class="small muted"><%= note.author.presence || "system" %> · <%= time_ago(note.created_at) %></div>
+            <div><%= simple_format(note.body) %></div>
+          </li>
+        <% end %>
+      </ul>
+      <%= form_with url: alert_notes_path(@alert), scope: :note do |f| %>
+        <div class="field"><%= f.text_area :body, rows: 3, placeholder: "Add a note: findings, next steps…" %></div>
+        <button type="submit">Add note</button>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,112 @@
+<%# locals: (intel: nil, ip: nil, link_to_detail: true) %>
+<% if intel %>
+  <div class="panel"<%= %( data-abuse-score="#{intel.abuse_score}") unless intel.abuse_score.nil? %>>
+    <div class="button-row" style="justify-content: space-between; margin-bottom: 12px">
+      <h2 style="margin: 0">IP intelligence</h2>
+      <div class="button-row">
+        <%= blocked_host_badge(intel.ip) %>
+        <%= risk_badge(intel.risk_level) %>
+      </div>
+    </div>
+
+    <dl class="details stacked">
+      <dt>IP</dt>
+      <dd class="mono">
+        <% if link_to_detail %>
+          <%= link_to intel.ip, ip_path(intel.ip) %>
+        <% else %>
+          <%= intel.ip %>
+        <% end %>
+        <span class="muted small">(IPv<%= intel.version %> · <%= intel.scope.humanize.downcase %>)</span>
+      </dd>
+
+      <% unless intel.abuse_score.nil? %>
+        <dt>Abuse score</dt>
+        <dd>
+          <strong><%= intel.abuse_score %>/100</strong>
+          <% if intel.reports_count %>
+            <span class="muted small">· <%= pluralize(intel.reports_count, "report") %></span>
+          <% end %>
+          <div class="bar risk-<%= intel.risk_level %>"><span style="width: <%= intel.abuse_score %>%"></span></div>
+        </dd>
+      <% end %>
+
+      <% if intel.location.present? %>
+        <dt>Location</dt>
+        <dd><%= intel.location %></dd>
+      <% end %>
+
+      <% if intel.org.present? || intel.asn.present? %>
+        <dt>Network / Org</dt>
+        <dd>
+          <% if intel.asn.present? %><code><%= intel.asn %></code> <% end %>
+          <%= intel.org.presence || intel.isp %>
+        </dd>
+      <% elsif intel.isp.present? %>
+        <dt>ISP</dt>
+        <dd><%= intel.isp %></dd>
+      <% end %>
+
+      <% if intel.network.present? %>
+        <dt>CIDR / Range</dt>
+        <dd class="mono"><%= intel.network %></dd>
+      <% end %>
+
+      <% if intel.hostname.present? %>
+        <dt>Reverse DNS</dt>
+        <dd class="mono"><%= intel.hostname %></dd>
+      <% end %>
+
+      <% if intel.usage_type.present? %>
+        <dt>Usage type</dt>
+        <dd><%= intel.usage_type %></dd>
+      <% end %>
+
+      <% if intel.tags.any? %>
+        <dt>Tags</dt>
+        <dd><%= ip_tag_badges(intel.tags) %></dd>
+      <% end %>
+
+      <% if intel.sources.any? %>
+        <dt>Sources</dt>
+        <dd class="small muted"><%= intel.sources.join(", ") %></dd>
+      <% end %>
+
+      <% if intel.error.present? %>
+        <dt>Lookup warning</dt>
+        <dd class="small muted"><%= intel.error %></dd>
+      <% end %>
+    </dl>
+
+    <% if link_to_detail %>
+      <div style="margin-top: 12px">
+        <%= link_to "Full IP report →", ip_path(intel.ip), class: "small" %>
+      </div>
+    <% end %>
+  </div>
+<% elsif ip.present? && Sentinel.config.ip_intel_provider %>
+  <div class="panel" data-ip-intel-url="<%= intel_ip_path(ip, link_to_detail: link_to_detail ? "1" : "0") %>">
+    <div class="button-row" style="justify-content: space-between; margin-bottom: 12px">
+      <h2 style="margin: 0">IP intelligence</h2>
+      <div class="button-row">
+        <%= blocked_host_badge(ip) %>
+      </div>
+    </div>
+    <dl class="details stacked">
+      <dt>IP</dt>
+      <dd class="mono">
+        <% if link_to_detail %>
+          <%= link_to ip, ip_path(ip) %>
+        <% else %>
+          <%= ip %>
+        <% end %>
+      </dd>
+    </dl>
+    <p class="small muted" data-ip-intel-status style="margin: 12px 0 0">Looking up IP intelligence…</p>
+    <% if link_to_detail %>
+      <div style="margin-top: 12px">
+        <%= link_to "Full IP report →", ip_path(ip), class: "small" %>
+      </div>
+    <% end %>
+  </div>
+<% end %>

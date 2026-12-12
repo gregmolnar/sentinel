@@ -1,0 +1,35 @@
+<% content_for :title, "Alerts" %>
+<div class="page-head">
+  <div><h1>Alerts</h1></div>
+</div>
+
+<%= form_with url: alerts_path, method: :get, class: "filters" do %>
+  <div class="field">
+    <label for="status">Status</label>
+    <%= select_tag :status, options_for_select([ [ "Active (open + acknowledged)", "active" ] ] + Sentinel::Alert::STATUSES.map { |s| [ s.humanize, s ] } + [ [ "All", "all" ] ], @status) %>
+  </div>
+  <div class="field">
+    <label for="severity">Severity</label>
+    <%= select_tag :severity, options_for_select(Sentinel::Rule::SEVERITIES.reverse, params[:severity]), include_blank: "Any" %>
+  </div>
+  <div class="field">
+    <label for="rule_id">Rule</label>
+    <%= select_tag :rule_id, options_for_select(@rules, params[:rule_id]), include_blank: "Any" %>
+  </div>
+  <div class="field checks">
+    <label><%= check_box_tag :dry_run, "1", params[:dry_run] == "1" %> Dry-run alerts</label>
+  </div>
+  <button type="submit">Filter</button>
+<% end %>
+
+<div class="panel flush">
+  <% if @alerts.any? %>
+    <%= render "table", alerts: @alerts %>
+    <div class="pagination">
+      <span><% if @page > 1 %><%= link_to "← Newer", request.query_parameters.merge(page: @page - 1) %><% end %></span>
+      <span><% if @next_page %><%= link_to "Older →", request.query_parameters.merge(page: @page + 1) %><% end %></span>
+    </div>
+  <% else %>
+    <div class="empty">No alerts match these filters.</div>
+  <% end %>
+</div>

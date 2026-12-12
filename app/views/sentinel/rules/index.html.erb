@@ -1,0 +1,58 @@
+<% content_for :title, "Rules" %>
+<div class="page-head">
+  <div>
+    <h1>Detection rules</h1>
+    <div class="muted">Rules are evaluated against every event; changes apply within <%= Sentinel.config.rule_cache_ttl %>s.</div>
+  </div>
+  <div class="actions">
+    <%= link_to "Import Sigma", import_rules_path, class: "btn" %>
+    <%= link_to "From template", templates_rules_path, class: "btn" %>
+    <%= link_to "New rule", new_rule_path, class: "btn primary" %>
+  </div>
+</div>
+
+<div class="panel flush">
+  <% if @rules.any? %>
+    <table>
+      <thead>
+        <tr>
+          <th>Rule</th>
+          <th>Event</th>
+          <th>Trigger</th>
+          <th>Severity</th>
+          <th class="num">Open alerts</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @rules.each do |rule| %>
+          <tr class="<%= "disabled" unless rule.enabled %>">
+            <td>
+              <%= link_to rule.name, rule_path(rule) %>
+              <% if rule.description.present? %><div class="small muted"><%= truncate(rule.description, length: 90) %></div><% end %>
+            </td>
+            <td><code><%= rule.event_name.presence || "any" %></code></td>
+            <td class="small"><%= rule.summary %></td>
+            <td><%= severity_badge(rule.severity) %></td>
+            <td class="num"><%= link_to @active_alert_counts.fetch(rule.id, 0), alerts_path(rule_id: rule.id) %></td>
+            <td>
+              <span class="badge <%= rule.enabled ? "on" : "off" %>"><%= rule.enabled ? "enabled" : "disabled" %></span>
+              <% if rule.dry_run %><span class="badge dry">dry-run</span><% end %>
+            </td>
+            <td class="num">
+              <div class="button-row" style="justify-content: flex-end">
+                <%= link_to "Clone", clone_rule_path(rule), class: "btn small" %>
+                <%= button_to (rule.enabled ? "Disable" : "Enable"), toggle_rule_path(rule), method: :patch, class: "small", form_class: "inline" %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <div class="empty">
+      No rules yet. <%= link_to "Start from a template", templates_rules_path %> or <%= link_to "write your own", new_rule_path %>.
+    </div>
+  <% end %>
+</div>

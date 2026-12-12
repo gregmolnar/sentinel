@@ -1,0 +1,6 @@
+<% content_for :title, "Events" %>
+<div class="page-head"><div><h1>Events</h1></div></div>
+<div class="panel">
+  <p>The configured event store (<code><%= Sentinel.event_store.class.name %></code>) does not support searching, so raw events cannot be browsed here.</p>
+  <p class="muted">Detection and alerting work as usual. To browse events, use the default <code>:active_record</code> store or an adapter that implements <code>#search</code>.</p>
+</div>

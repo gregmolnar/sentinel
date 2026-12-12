@@ -1,0 +1,91 @@
+<% content_for :title, "IP #{@ip}" %>
+<div class="page-head">
+  <div>
+    <div class="button-row">
+      <%= blocked_host_badge(@ip, label: "Blocked in Parry") %>
+      <% if @intel %><%= risk_badge(@intel.risk_level) %><% end %>
+      <% if @intel && @intel.tags.any? %><%= ip_tag_badges(@intel.tags) %><% end %>
+    </div>
+    <h1 class="mono" style="margin-top: 8px"><%= @ip %></h1>
+    <% if @intel %>
+      <div class="muted">
+        IPv<%= @intel.version %> · <%= @intel.scope.humanize.downcase %>
+        <% if @intel.org.present? %> · <%= @intel.org %><% end %>
+        <% if @intel.location.present? %> · <%= @intel.location %><% end %>
+      </div>
+    <% end %>
+  </div>
+  <div class="actions">
+    <%= link_to "All events", events_path(ip: @ip), class: "btn" %>
+    <% if Sentinel.config.ip_intel_provider %>
+      <%= button_to "Refresh intel", refresh_ip_path(@ip), method: :post, form_class: "inline" %>
+    <% end %>
+    <% if parry_available? %>
+      <% unless parry_blocked?(@ip) %>
+        <%= button_to "Block host", block_ip_path(@ip), method: :post, class: "danger", form_class: "inline", form: { data: { confirm: "Permanently block #{@ip} via Parry?" } } %>
+      <% end %>
+    <% elsif Sentinel.config.block_ip_handler %>
+      <%= button_to "Block #{@ip}", block_ip_path(@ip), method: :post, class: "danger", form_class: "inline", form: { data: { confirm: "Block #{@ip}?" } } %>
+    <% end %>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <div class="label">Abuse score</div>
+    <div class="value" data-ip-intel-score><%= @intel&.abuse_score.nil? ? "—" : "#{@intel.abuse_score}/100" %></div>
+  </div>
+  <div class="card">
+    <div class="label">Alerts</div>
+    <div class="value"><%= @alerts.size %></div>
+  </div>
+  <div class="card">
+    <div class="label">Recent events</div>
+    <div class="value"><%= @events.size %></div>
+  </div>
+  <div class="card">
+    <div class="label">Distinct actors</div>
+    <div class="value"><%= @distinct_actors.size %></div>
+  </div>
+</div>
+
+<div class="grid cols-3">
+  <div>
+    <div class="panel flush">
+      <h2>Alerts for <%= @ip %></h2>
+      <% if @alerts.any? %>
+        <%= render "sentinel/alerts/table", alerts: @alerts %>
+      <% else %>
+        <div class="empty">No alerts grouped by this IP.</div>
+      <% end %>
+    </div>
+
+    <div class="panel flush">
+      <h2>Recent events <span class="muted small">(latest <%= @events.size %>)</span></h2>
+      <% if Sentinel.event_store.searchable? %>
+        <%= render "sentinel/events/table", events: @events, link: true %>
+      <% else %>
+        <div class="empty">The configured event store does not support searching.</div>
+      <% end %>
+    </div>
+  </div>
+
+  <div>
+    <% if Sentinel.config.ip_intel_provider %>
+      <%= render "sentinel/ips/card", intel: @intel, ip: @ip, link_to_detail: false %>
+    <% else %>
+      <div class="panel muted">IP intelligence lookups are currently disabled.</div>
+    <% end %>
+
+    <% if @distinct_actors.any? %>
+      <div class="panel">
+        <h2>Seen actors</h2>
+        <ul class="timeline">
+          <% @distinct_actors.each do |actor| %>
+            <li class="mono small"><%= link_to actor, events_path(actor: actor) %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,79 @@
+<% content_for :title, "Dashboard" %>
+<div class="page-head">
+  <div>
+    <h1>Security overview</h1>
+    <div class="muted">Last 24 hours</div>
+  </div>
+  <div class="actions">
+    <%= link_to "New rule", templates_rules_path, class: "btn primary" %>
+  </div>
+</div>
+
+<div class="cards">
+  <div class="card">
+    <div class="label">Open alerts</div>
+    <div class="value"><%= link_to @open_count, alerts_path %></div>
+  </div>
+  <% Sentinel::Rule::SEVERITIES.reverse.each do |sev| %>
+    <div class="card sev-<%= sev %>">
+      <div class="label"><%= sev %></div>
+      <div class="value"><%= link_to @by_severity.fetch(sev, 0), alerts_path(severity: sev) %></div>
+    </div>
+  <% end %>
+</div>
+
+<div class="cards">
+  <div class="card"><div class="label">New alerts (24h)</div><div class="value"><%= @alerts_24h %></div></div>
+  <div class="card"><div class="label">Events (24h)</div><div class="value"><%= @stats[:total] ? number_with_delimiter(@stats[:total]) : "—" %></div></div>
+  <div class="card"><div class="label">Failures (24h)</div><div class="value"><%= @stats[:failures] ? number_with_delimiter(@stats[:failures]) : "—" %></div></div>
+  <div class="card">
+    <div class="label">Active rules</div>
+    <div class="value"><%= link_to "#{@rules_enabled}/#{@rules_total}", rules_path %></div>
+    <% if @rules_dry_run.positive? %><div class="small muted"><%= @rules_dry_run %> in dry-run</div><% end %>
+  </div>
+</div>
+
+<div class="grid cols-3">
+  <div class="panel flush">
+    <h2>Open alerts</h2>
+    <% if @recent_alerts.any? %>
+      <%= render "sentinel/alerts/table", alerts: @recent_alerts %>
+    <% else %>
+      <div class="empty">
+        No open alerts.
+        <% if @rules_total.zero? %><br><%= link_to "Start with a rule template", templates_rules_path %>.<% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <div>
+    <% if @stats[:top_ips].present? %>
+      <div class="panel">
+        <h2>Top source IPs</h2>
+        <% max = @stats[:top_ips].values.max.to_f %>
+        <% @stats[:top_ips].each do |ip, count| %>
+          <div class="field">
+            <div class="button-row" style="justify-content: space-between">
+              <span><%= link_to ip, ip_path(ip), class: "mono" %> <%= blocked_host_badge(ip) %></span>
+              <span class="muted"><%= number_with_delimiter(count) %></span>
+            </div>
+            <div class="bar"><span style="width: <%= (count / max * 100).round %>%"></span></div>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if @stats[:by_name].present? %>
+      <div class="panel">
+        <h2>Event types</h2>
+        <table>
+          <% @stats[:by_name].each do |name, count| %>
+            <tr><td><%= link_to name, events_path(name: name, range: "24h"), class: "mono" %></td><td class="num"><%= number_with_delimiter(count) %></td></tr>
+          <% end %>
+        </table>
+      </div>
+    <% elsif @stats.empty? %>
+      <div class="panel muted">The configured event store does not provide statistics.</div>
+    <% end %>
+  </div>
+</div>

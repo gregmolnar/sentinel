@@ -1,0 +1,12 @@
+<%= @alert.severity.upcase %> alert: <%= @alert.title %>
+
+Rule:        <%= @alert.rule_name %>
+Events:      <%= @alert.event_count %>
+First seen:  <%= @alert.first_seen_at.utc.iso8601 %>
+Last seen:   <%= @alert.last_seen_at.utc.iso8601 %>
+<% if @alert.group_value.present? && @alert.group_value != "*" %>Group:       <%= @alert.group_value %>
+<% end %>
+<% if @url %>Open in Sentinel: <%= @url %>
+<% end %>
+Latest event:
+<%= JSON.pretty_generate(Array(@alert.sample_events).last || {}) %>

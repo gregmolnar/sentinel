@@ -1,0 +1,59 @@
+<% content_for :title, "Event ##{@event.id}" %>
+<div class="page-head">
+  <div>
+    <h1><code><%= @event.name %></code> <%= outcome_badge(@event.outcome) %></h1>
+    <div class="muted">Event #<%= @event.id %> · <%= @event.occurred_at.utc.iso8601 %></div>
+  </div>
+  <div class="actions">
+    <%= link_to "Create rule for this event type", new_rule_path(event_name: @event.name), class: "btn" %>
+    <% if @event.request_id.present? %>
+      <%= link_to "Same request", events_path(request_id: @event.request_id), class: "btn" %>
+    <% end %>
+    <% if @event.ip.present? %>
+      <%= link_to "IP info", ip_path(@event.ip), class: "btn" %>
+      <%= link_to "Events from #{@event.ip}", events_path(ip: @event.ip), class: "btn" %>
+      <% if parry_available? %>
+        <% if parry_blocked?(@event.ip) %>
+          <%= blocked_host_badge(@event.ip, label: "Blocked in Parry") %>
+        <% else %>
+          <%= button_to "Block host", block_ip_path(@event.ip), method: :post, class: "danger", form_class: "inline", form: { data: { confirm: "Permanently block #{@event.ip} via Parry?" } } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2>Details</h2>
+    <dl class="details">
+      <% Sentinel::Event::STANDARD_FIELDS.each do |field| %>
+        <% value = @event.public_send(field) %>
+        <% next if value.nil? %>
+        <dt><%= field %></dt>
+        <dd class="mono">
+          <% if field == "ip" %>
+            <%= link_to value, ip_path(value) %>
+          <% else %>
+            <%= value.respond_to?(:iso8601) ? value.utc.iso8601 : value %>
+          <% end %>
+        </dd>
+      <% end %>
+    </dl>
+  </div>
+  <div>
+    <%= render "sentinel/ips/card", intel: @ip_intel, ip: @event.ip, link_to_detail: true if @event.ip.present? %>
+    <div class="panel">
+      <h2>Fields available to rules</h2>
+      <div class="small muted" style="margin-bottom: 8px">Use these paths in rule conditions and "group by".</div>
+      <% @event.field_paths.each do |path| %>
+        <div class="mono small"><%= path %> = <%= @event.fetch(path).to_json.truncate(80) %></div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>JSON</h2>
+  <%= pretty_json(@event.to_h) %>
+</div>

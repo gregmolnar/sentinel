@@ -1,0 +1,26 @@
+<table>
+  <thead>
+    <tr>
+      <th>Severity</th>
+      <th>Alert</th>
+      <th>Status</th>
+      <th class="num">Events</th>
+      <th>Last seen</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% alerts.each do |alert| %>
+      <tr>
+        <td><%= severity_badge(alert.severity) %></td>
+        <td>
+          <%= link_to alert.title, alert_path(alert) %>
+          <% if alert.dry_run %> <span class="badge dry">dry-run</span><% end %>
+          <% if alert.assignee.present? %><div class="small muted">Assigned to <%= alert.assignee %></div><% end %>
+        </td>
+        <td><%= status_badge(alert.status) %></td>
+        <td class="num"><%= number_with_delimiter(alert.event_count) %></td>
+        <td><%= time_ago(alert.last_seen_at) %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
