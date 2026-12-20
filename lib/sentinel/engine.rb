@@ -2,7 +2,7 @@ module Sentinel
   class Engine < ::Rails::Engine
     isolate_namespace Sentinel
 
-    initializer "sentinel.middleware" do |app|
+    initializer "sentinel.middleware", after: :setup_default_session_store, before: :build_middleware_stack do |app|
       app.middleware.use Sentinel::Middleware
     end
 

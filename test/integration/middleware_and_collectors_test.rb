@@ -51,6 +51,13 @@ class MiddlewareAndCollectorsTest < ActionDispatch::IntegrationTest
     assert_equal "403 burst (ip: 203.0.113.55)", Sentinel::Alert.first.title
   end
 
+  test "registers Sentinel::Middleware at the end of the middleware stack" do
+    initializer = Sentinel::Engine.initializers.find { |i| i.name == "sentinel.middleware" }
+    assert_equal :setup_default_session_store, initializer.after
+    assert_equal :build_middleware_stack, initializer.before
+    assert_equal Sentinel::Middleware, Rails.application.middleware.last.klass
+  end
+
   test "captures Rails.error.report events" do
     Rails.error.report(StandardError.new("boom"), handled: true, severity: :warning, source: "test")
     events = Sentinel.event_store.search(name: "app.error")
