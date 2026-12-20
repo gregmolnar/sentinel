@@ -91,6 +91,28 @@ class WebUiTest < ActionDispatch::IntegrationTest
     post "/sentinel/alerts/#{alert.id}/block_ip", params: { value: "198.51.100.77" }
     assert_response :redirect
     assert_equal [ "198.51.100.77" ], blocked
+    assert_equal "resolved", alert.reload.status
+    assert_not_nil alert.resolved_at
+    assert_includes alert.notes.last.body, "Block IP: 198.51.100.77"
+
+    # Blocking again on an already-resolved alert still records a note
+    assert_difference -> { alert.notes.count }, 1 do
+      post "/sentinel/alerts/#{alert.id}/block_ip", params: { value: "198.51.100.77" }
+      assert_response :redirect
+    end
+    assert_equal "resolved", alert.reload.status
+  end
+
+  test "does not resolve alert when blocking host fails" do
+    Sentinel.config.block_ip_handler = ->(_ip, _alert) { raise "firewall unreachable" }
+
+    Sentinel::Rule.create!(name: "Bad IP", severity: "high", event_name: "http.request", threshold: 1)
+    alert = Sentinel::Processor.call([ Sentinel::Event.new(name: "http.request", ip: "198.51.100.78") ]).first
+
+    post "/sentinel/alerts/#{alert.id}/block_ip", params: { value: "198.51.100.78" }
+    assert_redirected_to "/sentinel/alerts/#{alert.id}"
+    assert_equal "open", alert.reload.status
+    assert_nil alert.resolved_at
   end
 
   test "shows unavailable notice on events page when using Null store" do

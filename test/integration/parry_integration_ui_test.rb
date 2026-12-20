@@ -89,6 +89,8 @@ class ParryIntegrationUiTest < ActionDispatch::IntegrationTest
       assert_equal "blocklist", store.rules.first.kind
       assert_equal "44.201.231.123", store.rules.first.value
       assert_equal "blocked by sentinel", store.rules.first.name
+      assert_equal "resolved", alert.reload.status
+      assert_not_nil alert.resolved_at
       assert_includes alert.notes.last.body, "Blocked host via Parry: 44.201.231.123"
 
       # After blocking: blocked indicator appears and Block host button is hidden

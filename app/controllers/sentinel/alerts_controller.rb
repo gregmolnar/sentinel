@@ -47,10 +47,10 @@ module Sentinel
       if Sentinel::ParryIntegration.available?
         Sentinel::ParryIntegration.block!(value)
         Sentinel.config.block_ip_handler&.call(value, @alert)
-        @alert.notes.create!(kind: "status", author: sentinel_user, body: "Blocked host via Parry: #{value}")
+        resolve_with_note!("Blocked host via Parry: #{value}")
         redirect_to alert_path(@alert), notice: "Host #{value} blocked via Parry."
       else
-        run_handler(Sentinel.config.block_ip_handler, value, "Block IP")
+        run_handler(Sentinel.config.block_ip_handler, value, "Block IP", resolve: true)
       end
     rescue => e
       redirect_to alert_path(@alert), alert: "Block host failed: #{e.message}"
@@ -66,14 +66,27 @@ module Sentinel
       @alert = Sentinel::Alert.find(params[:id])
     end
 
-    def run_handler(handler, value, label)
+    def resolve_with_note!(note_body)
+      if @alert.status == "resolved"
+        @alert.notes.create!(kind: "status", author: sentinel_user, body: note_body)
+      else
+        @alert.transition_to!("resolved", by: sentinel_user, note: note_body)
+      end
+    end
+
+    def run_handler(handler, value, label, resolve: false)
       if handler.nil? || value.blank?
         redirect_to alert_path(@alert), alert: "#{label} is not configured."
         return
       end
 
       handler.call(value, @alert)
-      @alert.notes.create!(kind: "status", author: sentinel_user, body: "#{label}: #{value}")
+      note_body = "#{label}: #{value}"
+      if resolve
+        resolve_with_note!(note_body)
+      else
+        @alert.notes.create!(kind: "status", author: sentinel_user, body: note_body)
+      end
       redirect_to alert_path(@alert), notice: "#{label} executed for #{value}."
     rescue => e
       redirect_to alert_path(@alert), alert: "#{label} failed: #{e.message}"
