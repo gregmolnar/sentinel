@@ -52,6 +52,34 @@ end
 
 Visit `/sentinel` in your browser.
 
+## Pruning old records
+
+Sentinel doesn't delete old records on its own, so schedule `Sentinel::PruneJob` to run regularly (daily is a good default). With Solid Queue, add it to `config/recurring.yml`:
+
+```yaml
+production:
+  sentinel_prune:
+    class: Sentinel::PruneJob
+    schedule: every day at 3am
+```
+
+Or run the equivalent rake task from cron:
+
+```bash
+bin/rails sentinel:prune
+```
+
+Configure how long records are kept in `config/initializers/sentinel.rb`:
+
+```ruby
+Sentinel.configure do |config|
+  config.retention = 14.days       # raw events (default: 14 days, nil keeps them forever)
+  config.alert_retention = 90.days # resolved and false-positive alerts (default: nil, keeps them forever)
+end
+```
+
+Open and acknowledged alerts are never pruned. Custom event stores need to implement `#prune(before:)` for their events to be deleted.
+
 ## Development
 
 ```bash
