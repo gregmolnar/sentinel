@@ -42,6 +42,21 @@ class SentinelProcessorTest < ActiveSupport::TestCase
     assert_equal 1, notifications.size
   end
 
+  test "high_request_rate template alerts on request volume from a single IP" do
+    rule = Sentinel::Rule.from_template("high_request_rate")
+    rule.save!
+
+    t = Time.current
+    request = ->(ip, status) { Sentinel::Event.new(name: "http.request", ip: ip, status: status, occurred_at: t) }
+
+    # One short of the threshold, whatever the response status, plus traffic from another IP
+    below = Array.new(rule.threshold - 1) { |i| request.call("1.2.3.4", i.even? ? 200 : 404) }
+    assert_empty Sentinel::Processor.call(below + [ request.call("5.6.7.8", 200) ])
+
+    alerts = Sentinel::Processor.call([ request.call("1.2.3.4", 200) ])
+    assert_equal [ "High request rate from one IP (ip: 1.2.3.4)" ], alerts.map(&:title)
+  end
+
   test "dry-run rules record dry_run alerts without notifying" do
     notified = false
     Sentinel.config.notifiers = [ ->(_alert) { notified = true } ]

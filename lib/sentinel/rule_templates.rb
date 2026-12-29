@@ -39,6 +39,14 @@ module Sentinel
         threshold: 50, window_seconds: 300, group_by: "ip", suppress_seconds: 3600
       },
       {
+        key: "high_request_rate",
+        name: "High request rate from one IP",
+        description: "Unusually many requests from the same IP address, such as scraping or a flood. Tune the threshold to your traffic.",
+        severity: "medium", event_name: "http.request",
+        conditions: { "match" => "all", "conditions" => [] },
+        threshold: 300, window_seconds: 60, group_by: "ip", suppress_seconds: 3600
+      },
+      {
         key: "suspicious_paths",
         name: "Probing for sensitive files",
         description: "Requests for well-known sensitive paths (.env, .git, wp-admin, path traversal).",
