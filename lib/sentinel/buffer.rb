@@ -46,7 +46,10 @@ module Sentinel
     end
 
     def apply_request(event, request)
-      request = ActionDispatch::Request.new(request) if request.is_a?(Hash)
+      # Accept a Rack env or any Rack::Request (Rack::Attack passes its own subclass, which
+      # has no #remote_ip or #request_id).
+      env = request.is_a?(Hash) ? request : request.env
+      request = ActionDispatch::Request.new(env) unless request.is_a?(ActionDispatch::Request)
       apply(event, context_for(request))
     end
 
