@@ -72,12 +72,12 @@ module Sentinel
 
       def invoke_provider(provider, ip)
         raw = if provider.respond_to?(:lookup)
-                provider.lookup(ip)
-              elsif provider.respond_to?(:call)
-                provider.call(ip)
-              else
-                raise ArgumentError, "IP intel provider must respond to #lookup or #call"
-              end
+          provider.lookup(ip)
+        elsif provider.respond_to?(:call)
+          provider.call(ip)
+        else
+          raise ArgumentError, "IP intel provider must respond to #lookup or #call"
+        end
         return nil if raw.nil?
 
         raw.is_a?(Result) ? raw : Result.from_h(raw.merge(ip: ip))

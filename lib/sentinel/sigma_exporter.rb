@@ -94,13 +94,13 @@ module Sentinel
       children = Array(tree["conditions"])
 
       expr = if children.empty?
-               fallback_field = rule.group_fields.first || "name"
-               key = "#{map_field(fallback_field)}|exists"
-               name = register_selection({ key => true })
-               name
-             else
-               compile_node(tree)
-             end
+        fallback_field = rule.group_fields.first || "name"
+        key = "#{map_field(fallback_field)}|exists"
+        name = register_selection({ key => true })
+        name
+      else
+        compile_node(tree)
+      end
 
       detection = @selections.dup
 
@@ -109,10 +109,10 @@ module Sentinel
         detection["timeframe"] = rule.window
         group_field = rule.group_fields.first
         agg = if group_field.present?
-                "count() by #{map_field(group_field)} >= #{rule.threshold}"
-              else
-                "count() >= #{rule.threshold}"
-              end
+          "count() by #{map_field(group_field)} >= #{rule.threshold}"
+        else
+          "count() >= #{rule.threshold}"
+        end
         expr = "#{expr} | #{agg}"
       end
 
@@ -236,11 +236,11 @@ module Sentinel
 
     def register_selection(mapping, prefix: "selection")
       name = if prefix == "selection" && !@selections.key?("selection")
-               "selection"
-             else
-               @counter += 1
-               "#{prefix}_#{@counter}"
-             end
+        "selection"
+      else
+        @counter += 1
+        "#{prefix}_#{@counter}"
+      end
       @selections[name] = mapping
       name
     end
