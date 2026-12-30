@@ -32,7 +32,7 @@ A mountable Rails engine that acts as a lightweight SIEM for your Rails applicat
 Add to your `Gemfile`:
 
 ```ruby
-gem "sentinel"
+gem "sentinel-siem"
 ```
 
 Run the install generator and migrate:

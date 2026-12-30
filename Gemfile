@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-# Specify your gem's dependencies in sentinel.gemspec.
+# Specify your gem's dependencies in sentinel-siem.gemspec.
 gemspec
 
 gem "puma"

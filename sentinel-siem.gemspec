@@ -1,7 +1,7 @@
 require_relative "lib/sentinel/version"
 
 Gem::Specification.new do |spec|
-  spec.name        = "sentinel"
+  spec.name        = "sentinel-siem"
   spec.version     = Sentinel::VERSION
   spec.authors     = [ "Greg Molnar" ]
   spec.email       = [ "molnargerg@gmail.com" ]
