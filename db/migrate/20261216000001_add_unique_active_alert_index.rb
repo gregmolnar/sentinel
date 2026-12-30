@@ -7,7 +7,8 @@ class AddUniqueActiveAlertIndex < ActiveRecord::Migration[7.1]
         [ :rule_id, :fingerprint, :dry_run ],
         unique: true,
         where: "status IN ('open', 'acknowledged')",
-        name: "index_sentinel_alerts_unique_active"
+        name: "index_sentinel_alerts_unique_active",
+        if_not_exists: true
     end
   end
 

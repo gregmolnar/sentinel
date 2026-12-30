@@ -1,6 +1,6 @@
 class CreateSentinelTables < ActiveRecord::Migration[7.1]
   def change
-    create_table :sentinel_events do |t|
+    create_table :sentinel_events, if_not_exists: true do |t|
       t.string :name, null: false
       t.datetime :occurred_at, null: false, precision: 6
       t.string :ip
@@ -16,12 +16,12 @@ class CreateSentinelTables < ActiveRecord::Migration[7.1]
       t.json :metadata
       t.timestamps
     end
-    add_index :sentinel_events, :occurred_at
-    add_index :sentinel_events, [ :name, :occurred_at ]
-    add_index :sentinel_events, [ :ip, :occurred_at ]
-    add_index :sentinel_events, [ :actor_id, :occurred_at ]
+    add_index :sentinel_events, :occurred_at, if_not_exists: true
+    add_index :sentinel_events, [ :name, :occurred_at ], if_not_exists: true
+    add_index :sentinel_events, [ :ip, :occurred_at ], if_not_exists: true
+    add_index :sentinel_events, [ :actor_id, :occurred_at ], if_not_exists: true
 
-    create_table :sentinel_rules do |t|
+    create_table :sentinel_rules, if_not_exists: true do |t|
       t.string :name, null: false
       t.text :description
       t.boolean :enabled, null: false, default: true
@@ -38,9 +38,9 @@ class CreateSentinelTables < ActiveRecord::Migration[7.1]
       t.string :template_key
       t.timestamps
     end
-    add_index :sentinel_rules, :enabled
+    add_index :sentinel_rules, :enabled, if_not_exists: true
 
-    create_table :sentinel_rule_versions do |t|
+    create_table :sentinel_rule_versions, if_not_exists: true do |t|
       t.references :rule, null: false, foreign_key: { to_table: :sentinel_rules, on_delete: :cascade }
       t.integer :version, null: false
       t.json :snapshot
@@ -49,7 +49,7 @@ class CreateSentinelTables < ActiveRecord::Migration[7.1]
       t.datetime :created_at, null: false
     end
 
-    create_table :sentinel_alerts do |t|
+    create_table :sentinel_alerts, if_not_exists: true do |t|
       t.references :rule, foreign_key: { to_table: :sentinel_rules, on_delete: :nullify }
       t.string :rule_name
       t.string :title, null: false
@@ -68,11 +68,11 @@ class CreateSentinelTables < ActiveRecord::Migration[7.1]
       t.string :resolved_by
       t.timestamps
     end
-    add_index :sentinel_alerts, [ :status, :severity ]
-    add_index :sentinel_alerts, [ :rule_id, :fingerprint, :status ]
-    add_index :sentinel_alerts, :last_seen_at
+    add_index :sentinel_alerts, [ :status, :severity ], if_not_exists: true
+    add_index :sentinel_alerts, [ :rule_id, :fingerprint, :status ], if_not_exists: true
+    add_index :sentinel_alerts, :last_seen_at, if_not_exists: true
 
-    create_table :sentinel_alert_notes do |t|
+    create_table :sentinel_alert_notes, if_not_exists: true do |t|
       t.references :alert, null: false, foreign_key: { to_table: :sentinel_alerts, on_delete: :cascade }
       t.string :author
       t.text :body, null: false
