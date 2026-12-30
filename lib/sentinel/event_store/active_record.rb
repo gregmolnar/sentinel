@@ -52,11 +52,14 @@ module Sentinel
 
       def stats(since:)
         scope = Sentinel::EventRecord.where(occurred_at: since..)
+        # One pass gives the total, failures and event types; names and outcomes are low-cardinality.
+        counts = scope.group(:name, :outcome).count
+        by_name = counts.each_with_object(Hash.new(0)) { |((name, _), count), sums| sums[name] += count }
         {
-          total: scope.count,
-          by_name: scope.group(:name).order(Arel.sql("COUNT(*) DESC")).limit(8).count,
+          total: counts.values.sum,
+          by_name: by_name.sort_by { |name, count| [ -count, name ] }.first(8).to_h,
           top_ips: scope.where.not(ip: nil).group(:ip).order(Arel.sql("COUNT(*) DESC")).limit(8).count,
-          failures: scope.where(outcome: "failure").count
+          failures: counts.sum { |(_, outcome), count| outcome == "failure" ? count : 0 }
         }
       end
 

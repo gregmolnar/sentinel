@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_000002) do
   create_table "sentinel_alert_notes", force: :cascade do |t|
     t.integer "alert_id", null: false
     t.string "author"
@@ -66,6 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_000001) do
     t.index ["actor_id", "occurred_at"], name: "index_sentinel_events_on_actor_id_and_occurred_at"
     t.index ["ip", "occurred_at"], name: "index_sentinel_events_on_ip_and_occurred_at"
     t.index ["name", "occurred_at"], name: "index_sentinel_events_on_name_and_occurred_at"
+    t.index ["occurred_at", "name", "outcome", "ip"], name: "index_sentinel_events_on_stats"
     t.index ["occurred_at"], name: "index_sentinel_events_on_occurred_at"
   end
 
